@@ -1,0 +1,13 @@
+# CMake build trees, MSI output, pluginval logs
+build/
+
+# Third-party tool binaries (download pluginval from github.com/Tracktion/pluginval/releases)
+tools/pluginval/
+
+# Local agent memory
+.remember/
+
+# IDE
+.vs/
+.vscode/
+*.user

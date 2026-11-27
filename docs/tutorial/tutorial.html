@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ratchet Tutorial</title>
+<!-- Source of docs/Ratchet-Tutorial.pdf. Render from the project root with:
+     & "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless --disable-gpu --no-pdf-header-footer "--print-to-pdf=<abs path>\docs\Ratchet-Tutorial.pdf" "file:///<abs path>/docs/tutorial/tutorial.html" -->
+<style>
+  :root { --ink:#1c1f26; --muted:#5b6270; --line:#d5d9e0; --panel:#f3f5f8; --accent:#e08a1e; --accent-soft:#fbe9cf; --dark:#1b1e25; --blue:#3b6fb6; --blue-soft:#dbe7f6; }
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; @bottom-center { content: counter(page); font: 9pt "Segoe UI", sans-serif; color: #5b6270; } }
+  @page :first { @bottom-center { content: none; } }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.5 "Segoe UI", Arial, sans-serif; color: var(--ink); margin: 0; }
+  h1 { font-size: 30pt; margin: 0 0 4pt; letter-spacing: -0.5pt; }
+  h2 { font-size: 17pt; margin: 20pt 0 8pt; padding-bottom: 4pt; border-bottom: 2pt solid var(--accent); break-after: avoid; }
+  h3 { font-size: 12pt; margin: 14pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  .newpage { break-before: page; }
+  .newpage > h2:first-child { margin-top: 0; }
+  ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
+  li { margin-bottom: 3pt; }
+  code, .key { font: 9.5pt Consolas, monospace; background: var(--panel); border: 0.5pt solid var(--line); border-radius: 2pt; padding: 0 3pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; }
+  tr { break-inside: avoid; }
+  tr:first-child { break-after: avoid; }
+  th { text-align: left; background: var(--dark); color: #fff; padding: 4pt 6pt; font-weight: 600; }
+  td { padding: 4pt 6pt; border-bottom: 0.5pt solid var(--line); vertical-align: top; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figcaption { font-size: 9pt; color: var(--muted); margin-top: 4pt; }
+  figure img { width: 100%; display: block; border-radius: 4pt; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .sub { font-size: 14pt; color: var(--muted); margin-bottom: 18pt; }
+  .cover img { width: 100%; border-radius: 6pt; box-shadow: 0 2pt 10pt rgba(0,0,0,.25); }
+  .cover .meta { margin-top: 16pt; font-size: 9.5pt; color: var(--muted); }
+  .toc { columns: 2; font-size: 10pt; margin-top: 10pt; }
+  .toc div { margin-bottom: 3pt; }
+  .note { background: var(--accent-soft); border-left: 3pt solid var(--accent); padding: 6pt 9pt; margin: 8pt 0 10pt; break-inside: avoid; font-size: 10pt; }
+  .warn { background: var(--blue-soft); border-left: 3pt solid var(--blue); padding: 6pt 9pt; margin: 8pt 0 10pt; break-inside: avoid; font-size: 10pt; }
+  .shot { position: relative; }
+  .badge { position: absolute; width: 14pt; height: 14pt; margin: -7pt 0 0 -7pt; border-radius: 50%; background: var(--accent); color: #111; border: 1.5pt solid #fff;
+           font: 700 8.5pt/11pt "Segoe UI", sans-serif; text-align: center; box-shadow: 0 1pt 3pt rgba(0,0,0,.5); }
+  .num { display: inline-block; width: 13pt; height: 13pt; border-radius: 50%; background: var(--accent); color: #111; font: 700 8.5pt/13pt "Segoe UI", sans-serif; text-align: center; margin-right: 3pt; }
+  /* Shows only the tab area of a 940 x 656 editor snapshot (from y = 378 down). */
+  .tabcrop { aspect-ratio: 940 / 278; overflow: hidden; border-radius: 4pt; }
+  .tabcrop img { margin-top: -40.2%; border-radius: 0; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Ratchet</h1>
+  <div class="sub">A tempo-locked buffer-repeat and glitch effect. User tutorial.</div>
+  <img src="images/01-init-shape.png" alt="The Ratchet editor">
+  <div class="meta">VST3 effect for Windows, version 0.1.0. Part 1 applies to any DAW. Part 2 covers Cakewalk Sonar and has not been tested in Sonar yet.</div>
+  <div class="toc">
+    <div><b>Part 1: Any DAW</b></div>
+    <div>1. What Ratchet does</div>
+    <div>2. Quick start</div>
+    <div>3. The window</div>
+    <div>4. Events, slices and repeats</div>
+    <div>5. The step pattern</div>
+    <div>6. Shape: how each hit sounds</div>
+    <div>7. Buzz, Pitch Snap and grains</div>
+    <div>8. Glitch effects</div>
+    <div>9. Sidechain</div>
+    <div>10. Playing it from MIDI</div>
+    <div>11. Presets</div>
+    <div>12. Recipes</div>
+    <div><b>Part 2: Cakewalk Sonar</b></div>
+    <div>13. Using Ratchet in Sonar</div>
+    <div>14. Limits and status</div>
+  </div>
+</div>
+
+<section class="newpage">
+<h2>1. What Ratchet does</h2>
+<p>Ratchet records whatever passes through it into a 16-second buffer, all the time. When something triggers it, it takes a short <b>slice</b> out of that buffer and plays it back several times in a row, in time with your project. That is a <i>ratchet</i>: a stutter, a roll, a beat repeat. Shorten the slice far enough and the repeats blur into a pitched buzz; switch to grains and they become a texture.</p>
+<p>Three things can trigger it: the built-in <b>step pattern</b>, <b>MIDI notes</b> you send to it, or a <b>sidechain</b> signal from another track.</p>
+<figure>
+<svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6270"/></marker></defs>
+  <g font-size="12" text-anchor="middle">
+    <rect x="10" y="95" width="90" height="44" rx="5" fill="#f3f5f8" stroke="#5b6270"/><text x="55" y="122">Track audio</text>
+    <rect x="140" y="95" width="110" height="44" rx="5" fill="#fbe9cf" stroke="#e08a1e"/><text x="195" y="114">Capture buffer</text><text x="195" y="130" font-size="10" fill="#5b6270">always recording</text>
+    <rect x="290" y="95" width="110" height="44" rx="5" fill="#fbe9cf" stroke="#e08a1e"/><text x="345" y="114">Repeats</text><text x="345" y="130" font-size="10" fill="#5b6270">hits or grains</text>
+    <rect x="440" y="95" width="100" height="44" rx="5" fill="#fbe9cf" stroke="#e08a1e"/><text x="490" y="114">Glitch effects</text><text x="490" y="130" font-size="10" fill="#5b6270">crush, filter</text>
+    <rect x="580" y="95" width="50" height="44" rx="5" fill="#f3f5f8" stroke="#5b6270"/><text x="605" y="122">Mix</text>
+    <text x="668" y="122">Out</text>
+    <rect x="290" y="10" width="110" height="36" rx="5" fill="#dbe7f6" stroke="#3b6fb6"/><text x="345" y="33">Triggers</text>
+    <text x="170" y="22" font-size="11" fill="#3b6fb6">Step pattern</text><text x="170" y="38" font-size="11" fill="#3b6fb6">MIDI notes</text><text x="520" y="30" font-size="11" fill="#3b6fb6">Sidechain signal</text>
+    <text x="345" y="215" font-size="11" fill="#5b6270">Dry signal (untouched while nothing is triggered)</text>
+  </g>
+  <g stroke="#5b6270" stroke-width="1.3" fill="none" marker-end="url(#a)">
+    <path d="M100 117H138"/><path d="M250 117H288"/><path d="M400 117H438"/><path d="M540 117H578"/><path d="M630 117H652"/>
+    <path d="M345 46V93"/><path d="M215 28H288"/><path d="M462 28H402"/>
+    <path d="M55 139V195H605V141"/>
+    <path d="M490 139V165H195V141" stroke-dasharray="4 3"/>
+  </g>
+  <text x="345" y="180" font-size="10" fill="#5b6270" text-anchor="middle">Feedback (optional)</text>
+</svg>
+<figcaption>Figure 1. Signal path. The dry signal bypasses the engine and meets the repeats at the mixer.</figcaption>
+</figure>
+<p>Two properties worth knowing from the start:</p>
+<ul>
+  <li><b>No latency.</b> Ratchet only replays audio it has already received, so it reports zero delay to the host.</li>
+  <li><b>Repeatable.</b> Every random choice comes from the Seed and the bar position, so a section sounds the same on every pass and every bounce.</li>
+</ul>
+</section>
+
+<section>
+<h2>2. Quick start</h2>
+<ol>
+  <li>Insert Ratchet as an effect on an audio track with something rhythmic on it: drums, a loop, a strummed part.</li>
+  <li>Press play. With the <b>Init</b> preset, the last beat of every bar repeats in sixteenth notes.</li>
+  <li>Click the <span class="key">&gt;</span> button next to the preset name to step through the 16 factory presets. Each one does something audible without touching a control.</li>
+  <li>Click steps in the pattern row to choose <i>where</i> in the bar a repeat happens.</li>
+  <li>Turn <b>Repeats</b> up for faster rolls, and <b>Curve</b> to the right to make a roll accelerate.</li>
+  <li>Pull <b>Mix</b> down if you want the repeats layered over the original instead of replacing it.</li>
+</ol>
+<div class="note"><b>Nothing happening?</b> Check that the transport is playing, that at least one step is lit, that Bypass is off, and that Mix is above 0%. In sidechain Trigger mode the step pattern is ignored; see section 9.</div>
+
+<h2 style="margin-top:18pt">3. The window</h2>
+<figure>
+  <div class="shot">
+    <img src="images/01-init-shape.png" alt="Annotated editor">
+    <span class="badge" style="left:28.2%;top:4.3%">1</span>
+    <span class="badge" style="left:83.4%;top:8%">2</span>
+    <span class="badge" style="left:50%;top:16%">3</span>
+    <span class="badge" style="left:16%;top:26.4%">4</span>
+    <span class="badge" style="left:80%;top:26%">5</span>
+    <span class="badge" style="left:94.9%;top:35.7%">6</span>
+    <span class="badge" style="left:8%;top:42.7%">7</span>
+    <span class="badge" style="left:51%;top:60%">8</span>
+    <span class="badge" style="left:66%;top:74%">9</span>
+  </div>
+  <figcaption>Figure 2. The editor with the Init preset.</figcaption>
+</figure>
+<table>
+  <tr><th style="width:26%">Area</th><th>What it is for</th></tr>
+  <tr><td><span class="num">1</span>Preset bar</td><td>Choose a preset, step with <span class="key">&lt;</span> and <span class="key">&gt;</span>, and Save, Save As or Delete your own.</td></tr>
+  <tr><td><span class="num">2</span>Bypass and Mix</td><td>Bypass passes the dry signal through. Mix sets how loud the repeats are while an event plays; at 100% they replace the dry signal.</td></tr>
+  <tr><td><span class="num">3</span>Waveform strip</td><td>The last 4 seconds of input. Repeats are overlaid in amber and the slice being repeated is highlighted.</td></tr>
+  <tr><td><span class="num">4</span>Step pattern</td><td>Up to 32 steps. A lit step fires a ratchet event when the playhead reaches it. Click to toggle; right-click to select without toggling.</td></tr>
+  <tr><td><span class="num">5</span>Length</td><td>How many steps play before the pattern starts again (1 to 32).</td></tr>
+  <tr><td><span class="num">6</span>Step detail</td><td>Settings for the selected step only: Repeats, Slice, Pitch, Reverse and Chance.</td></tr>
+  <tr><td><span class="num">7</span>Main controls</td><td>The controls you use most: Division, Gate, Slice, Sync, Repeats, Curve, Capture and Mode.</td></tr>
+  <tr><td><span class="num">8</span>Tabs</td><td>Shape, Grain, Sidechain, Glitch and MIDI: everything else, one job per tab.</td></tr>
+  <tr><td><span class="num">9</span>Tab contents</td><td>A one-line description of the tab or mode, then its controls. Controls that do not apply right now are dimmed.</td></tr>
+</table>
+<p>Hover over any control for a tooltip. Double-click a knob to return it to its default. Every control can be automated by the host.</p>
+</section>
+
+<section>
+<h2>4. Events, slices and repeats</h2>
+<p>Each trigger starts one <b>event</b>. Four main controls define it:</p>
+<table>
+  <tr><th style="width:18%">Control</th><th>Meaning</th><th style="width:24%">Range, default</th></tr>
+  <tr><td>Division</td><td>The grid the step pattern runs on. Each step is one division long.</td><td>1/1 to 1/128, straight, dotted (.) or triplet (T); 1/16</td></tr>
+  <tr><td>Gate</td><td>How long the whole event lasts.</td><td>1/16 to 1/1; 1/4</td></tr>
+  <tr><td>Slice</td><td>How much audio is taken from the buffer.</td><td>1/1 to 1/128, or 1 to 500 ms with Sync off; 1/16</td></tr>
+  <tr><td>Repeats</td><td>How many hits are played inside the gate.</td><td>1 to 64; 4</td></tr>
+</table>
+<figure>
+<svg viewBox="0 0 700 190" xmlns="http://www.w3.org/2000/svg">
+  <g font-size="10" text-anchor="middle" fill="#5b6270">
+    <text x="50" y="18">beat 1</text><text x="210" y="18">beat 2</text><text x="370" y="18">beat 3</text><text x="530" y="18">beat 4</text>
+  </g>
+  <g fill="#e9ecf1" stroke="#fff" stroke-width="2">
+    <rect x="30" y="25" width="40" height="30"/><rect x="70" y="25" width="40" height="30"/><rect x="110" y="25" width="40" height="30"/><rect x="150" y="25" width="40" height="30"/>
+    <rect x="190" y="25" width="40" height="30"/><rect x="230" y="25" width="40" height="30"/><rect x="270" y="25" width="40" height="30"/><rect x="310" y="25" width="40" height="30"/>
+    <rect x="350" y="25" width="40" height="30"/><rect x="390" y="25" width="40" height="30"/><rect x="430" y="25" width="40" height="30"/><rect x="470" y="25" width="40" height="30"/>
+    <rect x="510" y="25" width="40" height="30" fill="#e08a1e"/><rect x="550" y="25" width="40" height="30"/><rect x="590" y="25" width="40" height="30"/><rect x="630" y="25" width="40" height="30"/>
+  </g>
+  <text x="530" y="45" font-size="11" text-anchor="middle" font-weight="700">13</text>
+  <text x="18" y="45" font-size="10" text-anchor="end" fill="#5b6270"> </text>
+  <rect x="470" y="80" width="40" height="34" fill="#dbe7f6" stroke="#3b6fb6"/><text x="490" y="101" font-size="10" text-anchor="middle" fill="#3b6fb6">slice</text>
+  <g fill="#fbe9cf" stroke="#e08a1e"><rect x="510" y="80" width="40" height="34"/><rect x="550" y="80" width="40" height="34"/><rect x="590" y="80" width="40" height="34"/><rect x="630" y="80" width="40" height="34"/></g>
+  <g font-size="10" text-anchor="middle"><text x="530" y="101">hit 1</text><text x="570" y="101">hit 2</text><text x="610" y="101">hit 3</text><text x="650" y="101">hit 4</text></g>
+  <path d="M510 60V140" stroke="#1c1f26" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <text x="510" y="154" font-size="10" text-anchor="middle">trigger</text>
+  <path d="M510 128H670" stroke="#e08a1e" stroke-width="2"/><path d="M510 123V133M670 123V133" stroke="#e08a1e" stroke-width="2"/>
+  <text x="590" y="144" font-size="10" text-anchor="middle" fill="#e08a1e">Gate 1/4: the event</text>
+  <path d="M470 128H508" stroke="#3b6fb6" stroke-width="2"/><text x="455" y="144" font-size="10" text-anchor="middle" fill="#3b6fb6">Slice 1/16 (Retro)</text>
+  <text x="30" y="101" font-size="10" fill="#5b6270">Dry signal plays until the trigger, and returns after the gate.</text>
+  <text x="30" y="178" font-size="10" fill="#5b6270">Init preset: Division 1/16, step 13 lit, Gate 1/4, Slice 1/16, Repeats 4.</text>
+</svg>
+<figcaption>Figure 3. One event. Step 13 fires on beat 4; the sixteenth note just before it is repeated four times across a quarter note.</figcaption>
+</figure>
+<p>Each hit lasts <i>Gate divided by Repeats</i>. If a hit is longer than the slice, the slice loops inside the hit. If it is shorter, you hear only the start of the slice. So more repeats in the same gate means shorter, faster hits.</p>
+
+<h3>Curve: even, accelerating or decelerating</h3>
+<figure>
+<svg viewBox="0 0 700 150" xmlns="http://www.w3.org/2000/svg">
+  <g font-size="10" fill="#5b6270"><text x="10" y="30">Curve left (-0.6)</text><text x="10" y="76">Curve centre (0)</text><text x="10" y="122">Curve right (+0.6)</text></g>
+  <g fill="#fbe9cf" stroke="#e08a1e">
+    <rect x="130" y="14" width="4.6" height="26"/><rect x="134.6" y="14" width="18.2" height="26"/><rect x="152.8" y="14" width="35" height="26"/><rect x="187.8" y="14" width="54.1" height="26"/><rect x="241.9" y="14" width="75.1" height="26"/><rect x="317" y="14" width="96.8" height="26"/><rect x="413.8" y="14" width="121" height="26"/><rect x="534.8" y="14" width="145.2" height="26"/>
+    <rect x="130" y="60" width="68.75" height="26"/><rect x="198.75" y="60" width="68.75" height="26"/><rect x="267.5" y="60" width="68.75" height="26"/><rect x="336.25" y="60" width="68.75" height="26"/><rect x="405" y="60" width="68.75" height="26"/><rect x="473.75" y="60" width="68.75" height="26"/><rect x="542.5" y="60" width="68.75" height="26"/><rect x="611.25" y="60" width="68.75" height="26"/>
+    <rect x="130" y="106" width="222.8" height="26"/><rect x="352.8" y="106" width="78.1" height="26"/><rect x="430.9" y="106" width="58.3" height="26"/><rect x="489.2" y="106" width="47.8" height="26"/><rect x="537" y="106" width="41.3" height="26"/><rect x="578.3" y="106" width="36.8" height="26"/><rect x="615.1" y="106" width="34.1" height="26"/><rect x="649.2" y="106" width="30.8" height="26"/>
+  </g>
+</svg>
+<figcaption>Figure 4. Eight repeats across the same gate. Turning Curve right makes the hits speed up (a bouncing ball, a roll into the bar line); turning it left makes them slow down.</figcaption>
+</figure>
+
+<h3>Capture: Retro or Live</h3>
+<figure>
+<svg viewBox="0 0 700 150" xmlns="http://www.w3.org/2000/svg">
+  <g font-size="11" text-anchor="middle">
+    <text x="50" y="42" text-anchor="start" font-weight="700">Retro</text>
+    <g fill="#e9ecf1" stroke="#fff" stroke-width="2"><rect x="130" y="24" width="70" height="30"/><rect x="200" y="24" width="70" height="30"/><rect x="270" y="24" width="70" height="30" fill="#dbe7f6"/></g>
+    <text x="165" y="44">A</text><text x="235" y="44">B</text><text x="305" y="44" fill="#3b6fb6" font-weight="700">C</text>
+    <g fill="#fbe9cf" stroke="#e08a1e"><rect x="340" y="24" width="70" height="30"/><rect x="410" y="24" width="70" height="30"/><rect x="480" y="24" width="70" height="30"/><rect x="550" y="24" width="70" height="30"/></g>
+    <text x="375" y="44">C</text><text x="445" y="44">C</text><text x="515" y="44">C</text><text x="585" y="44">C</text>
+    <text x="50" y="108" text-anchor="start" font-weight="700">Live</text>
+    <g fill="#e9ecf1" stroke="#fff" stroke-width="2"><rect x="130" y="90" width="70" height="30"/><rect x="200" y="90" width="70" height="30"/><rect x="270" y="90" width="70" height="30"/></g>
+    <text x="165" y="110">A</text><text x="235" y="110">B</text><text x="305" y="110">C</text>
+    <rect x="340" y="90" width="70" height="30" fill="#dbe7f6" stroke="#3b6fb6"/><text x="375" y="110" fill="#3b6fb6" font-weight="700">D</text>
+    <g fill="#fbe9cf" stroke="#e08a1e"><rect x="410" y="90" width="70" height="30"/><rect x="480" y="90" width="70" height="30"/><rect x="550" y="90" width="70" height="30"/></g>
+    <text x="445" y="110">D</text><text x="515" y="110">D</text><text x="585" y="110">D</text>
+  </g>
+  <path d="M340 12V132" stroke="#1c1f26" stroke-width="1.5" stroke-dasharray="3 3"/><text x="340" y="146" font-size="10" text-anchor="middle">trigger</text>
+</svg>
+<figcaption>Figure 5. The incoming audio is A, B, C, D. Retro repeats the slice that just ended (C), so the stutter starts at once with what you just heard. Live lets the next slice (D) through once, then repeats it, like a classic beat repeat.</figcaption>
+</figure>
+<p>When the transport is stopped, the pattern keeps running at the last tempo, so you can ratchet live input without pressing play.</p>
+</section>
+
+<section>
+<h2>5. The step pattern</h2>
+<p>The pattern is a row of steps on the Division grid. A lit step fires an event when the playhead reaches it. The pattern restarts on every bar line, so it stays aligned in any time signature.</p>
+<ul>
+  <li>With Division <b>1/16</b> in 4/4, a bar has 16 steps: step 1 is beat 1, step 5 is beat 2, step 9 is beat 3, step 13 is beat 4.</li>
+  <li>A <b>Length</b> shorter than the bar repeats inside it. Length 8 at 1/16 plays twice per bar (the Tresillo preset does this with steps 1, 4 and 7).</li>
+  <li>To use all 32 steps across one 4/4 bar, set Division to 1/32.</li>
+</ul>
+<p>Click a step to toggle it. The step you last clicked is selected, and the detail line under the row edits that step alone:</p>
+<table>
+  <tr><th style="width:18%">Step setting</th><th>Effect</th></tr>
+  <tr><td>Repeats</td><td><b>Panel</b> follows the main Repeats knob; or set 1 to 64 for this step only.</td></tr>
+  <tr><td>Slice</td><td><b>Panel</b> follows the main Slice; or pick a note value for this step only.</td></tr>
+  <tr><td>Pitch</td><td>Transposes every hit of this step, -12 to +12 semitones.</td></tr>
+  <tr><td>Reverse</td><td>Plays every hit of this step backwards.</td></tr>
+  <tr><td>Chance</td><td>How often the step fires, 0 to 100%. The result is the same on every pass for a given Seed.</td></tr>
+</table>
+<div class="note">A step with a dot in it has a setting of its own (for example a Chance below 100%). The pattern is saved with presets and with your project; it is not automatable.</div>
+
+<h2 style="margin-top:16pt">6. Shape: how each hit sounds</h2>
+<figure><div class="tabcrop"><img src="images/09-tuned-buzz-shape.png" alt="Shape tab"></div><figcaption>Figure 6. The Shape tab (Tuned Buzz preset, with Pitch Snap set to A minor pentatonic).</figcaption></figure>
+<table>
+  <tr><th style="width:18%">Control</th><th>Effect</th><th style="width:22%">Range, default</th></tr>
+  <tr><td>Hit Length</td><td>The sounding share of each hit. Lower values leave gaps for a choppy, gated feel.</td><td>5 to 100%; 100%</td></tr>
+  <tr><td>Decay</td><td>Each hit is quieter than the one before by this amount.</td><td>0 to 100%; 0%</td></tr>
+  <tr><td>Pitch Step</td><td>Each hit is transposed further by this many semitones: rising or falling rolls.</td><td>-12 to +12 st; 0</td></tr>
+  <tr><td>Scan</td><td>Each hit takes its slice a little later (right) or earlier (left) in the buffer, so the roll moves through the audio instead of repeating one spot.</td><td>-100 to +100%; 0%</td></tr>
+  <tr><td>Reverse</td><td>Chance that a hit plays backwards. In Grains mode, the share of reversed grains.</td><td>0 to 100%; 0%</td></tr>
+  <tr><td>Smooth</td><td>Fade length at the start and end of every hit. Longer is softer; shorter is clickier.</td><td>0.5 to 20 ms; 3 ms</td></tr>
+  <tr><td>Swing</td><td>Delays every second grid step, up to a full triplet feel.</td><td>0 to 100%; 0%</td></tr>
+  <tr><td>Snap Key, Snap Scale</td><td>Pitch Snap, for buzzing slices. See section 7.</td><td>Off, C to B; 8 scales</td></tr>
+</table>
+</section>
+
+<section>
+<h2>7. Buzz, Pitch Snap and grains</h2>
+<p>The Slice length takes the effect through three characters:</p>
+<figure>
+<svg viewBox="0 0 700 86" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="20" width="330" height="34" fill="#fbe9cf" stroke="#e08a1e"/><rect x="340" y="20" width="350" height="34" fill="#dbe7f6" stroke="#3b6fb6"/>
+  <g font-size="12" text-anchor="middle"><text x="175" y="42">Rhythm: you hear separate repeats</text><text x="515" y="42">Buzz: the repeats fuse into a tone</text></g>
+  <g font-size="10" fill="#5b6270"><text x="10" y="70">1 bar</text><text x="340" y="70" text-anchor="middle">about 50 ms</text><text x="690" y="70" text-anchor="end">1 ms</text></g>
+  <text x="350" y="12" font-size="10" text-anchor="middle" fill="#5b6270">Slice length, long to short</text>
+</svg>
+<figcaption>Figure 7. Below about 50 ms a looping slice is heard as a pitch: a 20 ms slice buzzes at 50 Hz, a 1 ms slice at 1 kHz.</figcaption>
+</figure>
+<h3>Getting a buzz</h3>
+<ul>
+  <li>Turn <b>Sync</b> off. Slice now reads in milliseconds (1 to 500). Set it under 50 ms.</li>
+  <li>Keep <b>Repeats low</b> (1 to 4) so each hit is long enough to loop the slice many times. With many short hits the hit rate, not the slice, sets the pitch.</li>
+  <li>Or leave Sync on and use many repeats with Curve to the right: the Zipper preset accelerates from a stutter into a buzz.</li>
+</ul>
+<h3>Pitch Snap</h3>
+<p>Choose a <b>Snap Key</b> and <b>Snap Scale</b> on the Shape tab. Whenever the slice is 50 ms or shorter, its length is nudged so the buzz lands exactly on the nearest note of that key and scale. Tuned Buzz uses an 18 ms slice snapped to A minor pentatonic, which gives a low A (55 Hz).</p>
+
+<h3>Grains mode</h3>
+<p>Set <b>Mode</b> to <b>Grains</b>. Instead of playing hits one after another, each event sprays short overlapping grains taken from inside the slice. Use a long Slice (1/2 or 1/1) so the grains have material to draw from.</p>
+<figure><div class="tabcrop"><img src="images/06-grain-cloud-grain.png" alt="Grain tab"></div><figcaption>Figure 8. The Grain tab (Grain Cloud preset). These controls are dimmed while Mode is Hits.</figcaption></figure>
+<table>
+  <tr><th style="width:18%">Control</th><th>Effect</th><th style="width:22%">Range, default</th></tr>
+  <tr><td>Size</td><td>Length of each grain. Short is gritty, long is smooth.</td><td>5 to 200 ms; 40 ms</td></tr>
+  <tr><td>Density</td><td>How many grains overlap. Higher is thicker; loudness is kept level.</td><td>1 to 8 x; 2 x</td></tr>
+  <tr><td>Spray</td><td>Random start position inside the slice. 0% plays the slice in order as a smeared loop.</td><td>0 to 100%; 0%</td></tr>
+  <tr><td>Pitch Scatter</td><td>Random pitch per grain. With Pitch Snap on, the pitches land on scale notes.</td><td>0 to 12 st; 0</td></tr>
+  <tr><td>Window</td><td>Grain envelope: Hann (smooth), Tukey (flatter), Pluck (sharp attack), Swell (fade in).</td><td>Hann</td></tr>
+  <tr><td>Spread</td><td>Random pan per grain. In Hits mode it alternates hits left and right.</td><td>0 to 100%; 0%</td></tr>
+</table>
+<div class="note"><b>Freeze.</b> Turn on <b>Hold</b> (Glitch tab) in Grains mode to stop the buffer recording. Grains keep reading the frozen slice, giving a sustained pad of the last moment.</div>
+</section>
+
+<section>
+<h2>8. Glitch effects</h2>
+<p>These act on the repeats only, never on the dry signal. Crush, the filter and tape stop all <i>change across the event</i>: they start clean and reach their setting at the end of the gate.</p>
+<figure><div class="tabcrop"><img src="images/08-broken-shuffle-glitch.png" alt="Glitch tab"></div><figcaption>Figure 9. The Glitch tab (Broken Shuffle preset).</figcaption></figure>
+<table>
+  <tr><th style="width:18%">Control</th><th>Effect</th><th style="width:22%">Range, default</th></tr>
+  <tr><td>Crush Bits</td><td>Bit depth reached by the end of the event. Lower is noisier.</td><td>16 to 2 bit; 16 (off)</td></tr>
+  <tr><td>Crush Rate</td><td>Sample-rate reduction reached by the end of the event.</td><td>&divide;1 to &divide;64; &divide;1 (off)</td></tr>
+  <tr><td>Filter</td><td>Low-pass, high-pass or band-pass on the repeats.</td><td>Off, LP, HP, BP; Off</td></tr>
+  <tr><td>Filter Start, End</td><td>The cutoff glides from Start to End across the event. Start low and end high with HP for a riser.</td><td>20 Hz to 20 kHz</td></tr>
+  <tr><td>Tape Stop</td><td>Playback slows down across the event; at 100% it stops completely by the end.</td><td>0 to 100%; 0%</td></tr>
+  <tr><td>Scatter</td><td>Chance that a hit takes its slice from a random earlier grid position in the last bar: a reshuffled beat.</td><td>0 to 100%; 0%</td></tr>
+  <tr><td>Feedback</td><td>Writes the repeats back into the buffer, so later events repeat the repeats and pick up the effects again.</td><td>0 to 90%; 0%</td></tr>
+  <tr><td>Seed</td><td>Selects the random sequence used by Chance, Reverse, Scatter and grains. Change it for a different variation that still repeats exactly.</td><td>0 to 999; 0</td></tr>
+  <tr><td>Hold</td><td>Freezes the buffer: recording stops and events keep using what is already there.</td><td>Off</td></tr>
+</table>
+<div class="warn">A soft clipper keeps the repeats below full scale. The dry signal is not clipped, so if your input already peaks close to 0 dBFS, the moment where dry and repeats cross over can exceed it. Leave a few dB of headroom on the track.</div>
+</section>
+
+<section>
+<h2>9. Sidechain</h2>
+<p>Route another track into Ratchet's sidechain input (how depends on your DAW) and choose a <b>Mode</b> on the Sidechain tab. The signal you route in is called the <b>key</b>.</p>
+<figure><div class="tabcrop"><img src="images/07-kick-chaser-sidechain.png" alt="Sidechain tab"></div><figcaption>Figure 10. The Sidechain tab in Trigger mode (Kick Chaser preset). The line under the tabs explains the selected mode.</figcaption></figure>
+<table>
+  <tr><th style="width:14%">Mode</th><th>What it does</th><th style="width:30%">Try it for</th></tr>
+  <tr><td>Off</td><td>The sidechain is not used.</td><td></td></tr>
+  <tr><td>Trigger</td><td>Every hit in the key fires an event. The step pattern is not used.</td><td>Stutters on a pad that follow the kick</td></tr>
+  <tr><td>Gate</td><td>Pattern steps fire only while the key is above Threshold.</td><td>Ratchets only where the snare plays</td></tr>
+  <tr><td>Duck</td><td>Pattern steps are held back while the key is above Threshold, and the repeats dip with it.</td><td>Stutters that fill the gaps between kicks</td></tr>
+  <tr><td>Modulate</td><td>The key's level moves up to two targets: Repeats, Slice, Mix, Filter or Crush.</td><td>A louder key gives faster repeats</td></tr>
+  <tr><td>Capture</td><td>The buffer records the key instead of this track, so the repeats are made of the other track's audio.</td><td>Drum stutters dropped into a vocal</td></tr>
+</table>
+<figure>
+<svg viewBox="0 0 700 150" xmlns="http://www.w3.org/2000/svg">
+  <g font-size="10" fill="#5b6270"><text x="10" y="28">Key (kick)</text><text x="10" y="64">Trigger</text><text x="10" y="98">Gate</text><text x="10" y="132">Duck</text></g>
+  <g fill="#3b6fb6"><path d="M110 34V14L150 34z"/><path d="M250 34V14L290 34z"/><path d="M390 34V14L430 34z"/><path d="M530 34V14L570 34z"/></g>
+  <path d="M110 34H680" stroke="#3b6fb6"/>
+  <g fill="#fbe9cf" stroke="#e08a1e">
+    <rect x="112" y="50" width="60" height="20"/><rect x="252" y="50" width="60" height="20"/><rect x="392" y="50" width="60" height="20"/><rect x="532" y="50" width="60" height="20"/>
+    <rect x="110" y="84" width="34" height="20"/><rect x="250" y="84" width="34" height="20"/><rect x="390" y="84" width="34" height="20"/><rect x="530" y="84" width="34" height="20"/>
+    <rect x="160" y="118" width="84" height="20"/><rect x="300" y="118" width="84" height="20"/><rect x="440" y="118" width="84" height="20"/><rect x="580" y="118" width="84" height="20"/>
+  </g>
+</svg>
+<figcaption>Figure 11. Where events can happen relative to a kick on the key. Trigger starts one at each hit; Gate allows pattern steps only during the hit; Duck allows them only between hits.</figcaption>
+</figure>
+<h3>Detector controls</h3>
+<table>
+  <tr><th style="width:18%">Control</th><th>Effect</th><th style="width:24%">Applies in</th></tr>
+  <tr><td>Threshold</td><td>Level the key must exceed to count. Lower it if nothing triggers.</td><td>Trigger, Gate, Duck, Modulate</td></tr>
+  <tr><td>Low Cut, High Cut</td><td>Filter the key before detection, to isolate a kick (High Cut around 150 Hz) or a hat (Low Cut around 5 kHz).</td><td>Trigger, Gate, Duck, Modulate</td></tr>
+  <tr><td>Sensitivity</td><td>How small a rise counts as a new hit. Higher catches softer hits; lower ignores ghost notes.</td><td>Trigger</td></tr>
+  <tr><td>Holdoff</td><td>Shortest gap between two hits, to stop double triggers.</td><td>Trigger</td></tr>
+  <tr><td>Quantise</td><td>Moves each triggered event to the next 1/32 or 1/16 so it lands on the grid.</td><td>Trigger</td></tr>
+  <tr><td>Key Listen</td><td>Sends the filtered key to the output so you can set the cuts by ear. Turn it off afterwards.</td><td>All but Off</td></tr>
+  <tr><td>Target, Depth 1 and 2</td><td>What the key moves and how far. Negative depth moves it the other way. The Filter target needs a filter type chosen on the Glitch tab.</td><td>Modulate</td></tr>
+</table>
+<div class="note"><b>Nothing routed?</b> Ratchet listens to its own track instead, so sidechain presets still do something when you audition them. Once a routed key has carried sound, Ratchet uses that key.</div>
+</section>
+
+<section>
+<h2>10. Playing it from MIDI</h2>
+<p>Send MIDI notes to Ratchet and each note becomes a glitch: the note start fires it, the note length sets how long it lasts, and the key you play picks the sound. This is the most precise way to place glitches at exact points in a song. A held note takes over from the step pattern; with an empty pattern (the <b>MIDI Keys</b> preset) the track stays dry until you play.</p>
+<p>Notes are given as MIDI numbers because note names differ between DAWs (note 60 is C3 in some and C4 or C5 in others).</p>
+<figure>
+<svg viewBox="0 0 700 190" xmlns="http://www.w3.org/2000/svg">
+  <g font-size="10" text-anchor="middle">
+    <g fill="#fff" stroke="#1c1f26"><rect x="105" y="20" width="70" height="140"/><rect x="175" y="20" width="70" height="140"/><rect x="245" y="20" width="70" height="140"/><rect x="315" y="20" width="70" height="140"/><rect x="385" y="20" width="70" height="140"/><rect x="455" y="20" width="70" height="140"/><rect x="525" y="20" width="70" height="140"/></g>
+    <g font-weight="700"><text x="140" y="130">1/2</text><text x="210" y="130">1/4</text><text x="280" y="130">1/8</text><text x="350" y="130">1/16</text><text x="420" y="130">1/32</text><text x="490" y="130">1/64</text><text x="560" y="130">1/128</text></g>
+    <g fill="#5b6270"><text x="140" y="148">36</text><text x="210" y="148">38</text><text x="280" y="148">40</text><text x="350" y="148">41</text><text x="420" y="148">43</text><text x="490" y="148">45</text><text x="560" y="148">47</text></g>
+    <g fill="#1c1f26"><rect x="153" y="20" width="44" height="86"/><rect x="223" y="20" width="44" height="86"/><rect x="363" y="20" width="44" height="86"/><rect x="433" y="20" width="44" height="86"/><rect x="503" y="20" width="44" height="86"/></g>
+    <g fill="#f5b25a" font-weight="700"><text x="175" y="78">1/4T</text><text x="245" y="78">1/8T</text><text x="385" y="78">1/16T</text><text x="455" y="78">1/32T</text><text x="525" y="78">1/64T</text></g>
+    <g fill="#c9ced8"><text x="175" y="96">37</text><text x="245" y="96">39</text><text x="385" y="96">42</text><text x="455" y="96">44</text><text x="525" y="96">46</text></g>
+    <text x="350" y="180" fill="#5b6270">Notes 36 to 47: hold a key to loop a slice of that length. White keys are straight, black keys are triplets.</text>
+  </g>
+</svg>
+<figcaption>Figure 12. The slice keys.</figcaption>
+</figure>
+<table>
+  <tr><th style="width:20%">Notes</th><th>While held</th></tr>
+  <tr><td>36 to 47</td><td>Loop a slice of the key's length (Figure 12) until you let go. Release fades out over Smooth and the dry signal returns.</td></tr>
+  <tr><td>48 to 63</td><td>Fire factory preset 1 to 16 without changing the panel, again every gate length. Note 48 is Init, 49 Bar-End Fill, and so on in list order.</td></tr>
+  <tr><td>24</td><td><b>Hold:</b> freezes the buffer.</td></tr>
+  <tr><td>26</td><td><b>Reverse:</b> hits play backwards.</td></tr>
+  <tr><td>28</td><td><b>Tape stop:</b> slows whatever is sounding to a halt over one gate length. Let go and it speeds back up.</td></tr>
+</table>
+<table>
+  <tr><th style="width:20%">Also</th><th>Behaviour</th></tr>
+  <tr><td>Velocity</td><td>Sets how loud that glitch is, scaled by Mix.</td></tr>
+  <tr><td>Several keys</td><td>The newest key wins. Release it and Ratchet returns to a key you are still holding.</td></tr>
+  <tr><td>Mod wheel (CC1)</td><td>Shortens the slice smoothly toward 1 ms: sweep from a stutter into a buzz.</td></tr>
+  <tr><td>Pitch bend</td><td>Shifts the repeats up or down by up to 12 semitones.</td></tr>
+  <tr><td>Sustain (CC64)</td><td>Engages Hold.</td></tr>
+  <tr><td>Quantise (MIDI tab)</td><td>Delays a note-on to the next 1/32 or 1/16, for live playing. Leave it Off for notes drawn on the grid.</td></tr>
+  <tr><td>Capture</td><td>In Retro, put the note where the repeats should <i>begin</i>. In Live, put it at the start of the audio you want to grab.</td></tr>
+</table>
+<p>All MIDI channels are accepted. Ratchet does not pass MIDI on.</p>
+</section>
+
+<section>
+<h2>11. Presets</h2>
+<p>The preset list holds 16 factory presets, then your own. <b>Save</b> overwrites the current user preset (on a factory preset it asks for a new name), <b>Save As</b> makes a new one and <b>Delete</b> removes a user preset. Loading a preset never changes Bypass. User presets are files in <code>%APPDATA%\Ratchet\Presets</code>, so you can back them up or copy them to another machine. If a project was saved on a preset whose file has since gone, the box shows its name with "(file missing)" and the sound is still restored from the project.</p>
+<table>
+  <tr><th style="width:5%">#</th><th style="width:19%">Preset</th><th>What you hear</th><th style="width:17%">Note (MIDI)</th></tr>
+  <tr><td>1</td><td>Init</td><td>Beat 4 of each bar repeats in sixteenths.</td><td>48</td></tr>
+  <tr><td>2</td><td>Bar-End Fill</td><td>An accelerating roll into the next bar.</td><td>49</td></tr>
+  <tr><td>3</td><td>Tresillo</td><td>Syncopated double hits in a 3+3+2 pattern.</td><td>50</td></tr>
+  <tr><td>4</td><td>Bouncing Ball</td><td>Repeats that speed up and die away over beats 3 and 4.</td><td>51</td></tr>
+  <tr><td>5</td><td>Tape Stop</td><td>The audio slows to a halt just before the bar line.</td><td>52</td></tr>
+  <tr><td>6</td><td>Riser</td><td>A rising, brightening build across the whole bar.</td><td>53</td></tr>
+  <tr><td>7</td><td>Reverse Echo</td><td>Backwards repeats on beats 2 and 4.</td><td>54</td></tr>
+  <tr><td>8</td><td>Zipper</td><td>A stutter that accelerates into a buzz.</td><td>55</td></tr>
+  <tr><td>9</td><td>Tuned Buzz</td><td>A pitched buzz that stays in A minor pentatonic.</td><td>56</td></tr>
+  <tr><td>10</td><td>Grain Cloud</td><td>A wide, smeared texture of the last bar.</td><td>57</td></tr>
+  <tr><td>11</td><td>Frozen Shimmer</td><td>An octave-scattered grain pad; turn on Hold to sustain it.</td><td>58</td></tr>
+  <tr><td>12</td><td>Kick Chaser</td><td>A short stutter after every hit on the key (Trigger).</td><td>59</td></tr>
+  <tr><td>13</td><td>Gap Filler</td><td>Stutters only between hits on the key (Duck).</td><td>60</td></tr>
+  <tr><td>14</td><td>Drum Injector</td><td>Ratchets made from the keyed track (Capture).</td><td>61</td></tr>
+  <tr><td>15</td><td>Broken Shuffle</td><td>A reshuffled, crushed, degraded beat.</td><td>62</td></tr>
+  <tr><td>16</td><td>MIDI Keys</td><td>Silent until you hold a MIDI note.</td><td>63</td></tr>
+</table>
+
+<h2 style="margin-top:16pt">12. Recipes</h2>
+<div class="two">
+<div>
+<h3>Fill at the end of every fourth bar</h3>
+<p>Load Bar-End Fill. In your DAW, automate <b>Bypass</b> so it is off only in bar 4 of each phrase. Bypass is crossfaded and the buffer keeps recording, so it switches cleanly.</p>
+<h3>Glitches exactly where you want them</h3>
+<p>Load MIDI Keys and send Ratchet a MIDI clip. Draw a short note on 41 (1/16) or 43 (1/32) wherever you want a stutter; make the note as long as the stutter should last.</p>
+<h3>Stutters that follow the kick</h3>
+<p>Load Kick Chaser on a pad or bass and route the kick to the sidechain. Raise Sensitivity if soft kicks are missed; lengthen Holdoff if one kick triggers twice.</p>
+</div>
+<div>
+<h3>A build into a drop</h3>
+<p>Load Riser. It fires on beat 1 and climbs for a bar. Put it on a bus and un-bypass it for the bar before the drop.</p>
+<h3>A frozen pad from any sound</h3>
+<p>Load Frozen Shimmer, let the sound you want play, then turn on Hold (or hold note 24, or press the sustain pedal). Raise Density for a thicker pad.</p>
+<h3>Stutter into buzz by hand</h3>
+<p>Hold note 40 (1/8) and push the mod wheel up: the slice shortens until it becomes a tone. Add a Snap Key to keep the tone in tune.</p>
+</div>
+</div>
+</section>
+
+<section class="newpage">
+<h2>13. Using Ratchet in Cakewalk Sonar</h2>
+<div class="warn"><b>Not yet tested in Sonar.</b> Ratchet passes the pluginval validator at its strictest level and exposes its sidechain and MIDI input the standard VST3 way, but nobody has opened it in Sonar yet. The steps below describe what Sonar is expected to do, based on Cakewalk's documented behaviour. Use the checklist at the end of this section the first time, and treat anything that differs as a finding.</div>
+
+<h3>Install and find it</h3>
+<ol>
+  <li>Run <code>Ratchet.msi</code> and approve the Windows prompt (it shows "Unknown publisher" because the installer is unsigned). It installs to <code>C:\Program Files\Common Files\VST3\Ratchet.vst3</code>, a folder Sonar already scans.</li>
+  <li>Start Sonar. If Ratchet is not listed, run a VST scan from <b>Preferences &gt; File &gt; VST Settings</b>.</li>
+  <li>On an audio track, open the <b>FX Rack</b>, choose <b>Insert Audio FX</b> and pick <b>Ratchet</b> (manufacturer "Matt Skalicky").</li>
+</ol>
+
+<h3>Sidechain</h3>
+<figure>
+<svg viewBox="0 0 700 150" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6270"/></marker></defs>
+  <g font-size="11" text-anchor="middle">
+    <rect x="20" y="20" width="150" height="40" rx="5" fill="#dbe7f6" stroke="#3b6fb6"/><text x="95" y="44">Kick track</text>
+    <rect x="20" y="100" width="150" height="40" rx="5" fill="#dbe7f6" stroke="#3b6fb6"/><text x="95" y="124">MIDI track</text>
+    <rect x="360" y="50" width="190" height="60" rx="5" fill="#fbe9cf" stroke="#e08a1e"/><text x="455" y="74" font-weight="700">Pad track</text><text x="455" y="94">FX Rack: Ratchet</text>
+    <rect x="600" y="60" width="90" height="40" rx="5" fill="#f3f5f8" stroke="#5b6270"/><text x="645" y="84">Master</text>
+    <text x="236" y="34" font-size="10" fill="#3b6fb6">Send to Ratchet's sidechain</text>
+    <text x="236" y="134" font-size="10" fill="#3b6fb6">Output set to Ratchet</text>
+    <text x="400" y="18" font-size="10" fill="#5b6270">The kick's own output</text>
+  </g>
+  <g stroke="#5b6270" stroke-width="1.3" fill="none" marker-end="url(#b)"><path d="M170 40H310V68H358"/><path d="M170 120H310V92H358"/><path d="M550 80H598"/><path d="M95 20V6H645V58" stroke-dasharray="4 3"/></g>
+</svg>
+<figcaption>Figure 13. Expected routing in Sonar: a send from the key track feeds the sidechain, and a MIDI track's output is set to Ratchet. The dashed line is the kick's normal output, still going to the mix.</figcaption>
+</figure>
+<ol>
+  <li>With Ratchet inserted on the destination track, open the <b>key</b> track (for example the kick).</li>
+  <li>Add a <b>Send</b> on the key track and choose Ratchet's sidechain input from the list of destinations. Using a send, not the track output, keeps the kick in the mix.</li>
+  <li>In Ratchet, open the Sidechain tab and choose a Mode. Turn on <b>Key Listen</b> briefly to confirm you hear the kick, then turn it off.</li>
+</ol>
+
+<h3>MIDI</h3>
+<ol>
+  <li>In the plug-in window's header, open the <b>VST3</b> drop-down and turn on <b>Enable MIDI Input</b>. Ratchet should then appear in MIDI track output lists.</li>
+  <li>Insert a MIDI track and set its <b>Output</b> to Ratchet.</li>
+  <li>Draw notes in the Piano Roll where you want glitches. To play them live from a keyboard, turn on <b>Input Echo</b> on the MIDI track.</li>
+  <li>Sonar names notes by its Base Octave setting. With the default, middle C (note 60) is shown as C5, so note 36 is C3 and note 48 is C4. If your setting differs, go by the note numbers.</li>
+</ol>
+
+<h3>Automation, presets and bouncing</h3>
+<ul>
+  <li><b>Automation:</b> every Ratchet control is an automatable parameter. Add an automation lane on the track and choose the parameter, or arm automation write and move the control. Step choices such as Division and Repeats take effect at the next event, not in the middle of one.</li>
+  <li><b>Presets:</b> use Ratchet's own preset bar. The project also stores the full state, including the step pattern, whichever preset is showing.</li>
+  <li><b>Bouncing:</b> a bounce or export should match real-time playback, because nothing in Ratchet is random from one pass to the next.</li>
+  <li><b>Transport stopped:</b> the pattern free-runs at the project tempo, so input monitoring can be ratcheted without pressing play.</li>
+</ul>
+
+<h3>First-run checklist</h3>
+<table>
+  <tr><th style="width:40%">Check</th><th>If it differs</th></tr>
+  <tr><td>Ratchet appears under audio effects after a scan</td><td>Confirm the file is in <code>Common Files\VST3</code> and that folder is in Sonar's VST scan paths.</td></tr>
+  <tr><td>Init repeats beat 4 while playing</td><td>Check Mix, Bypass and that step 13 is lit; watch the waveform strip for amber repeats.</td></tr>
+  <tr><td>The waveform strip scrolls and the playhead moves along the steps</td><td>Note what it shows; this display has not been seen with live audio yet.</td></tr>
+  <tr><td>Ratchet's sidechain shows as a send destination</td><td>Note the exact name Sonar gives it and whether it appears under Sends or Outputs.</td></tr>
+  <tr><td>Kick Chaser follows a routed kick</td><td>Use Key Listen to confirm the key arrives; lower Threshold.</td></tr>
+  <tr><td>Enable MIDI Input exists and a MIDI track can target Ratchet</td><td>Note where the option is in your Sonar version.</td></tr>
+  <tr><td>Holding note 41 loops a 1/16 slice</td><td>Check the note number against Sonar's octave naming.</td></tr>
+  <tr><td>Save As, reload and Delete work for a user preset</td><td>Look in <code>%APPDATA%\Ratchet\Presets</code> for the file.</td></tr>
+  <tr><td>Save the project, reopen it: controls and pattern return</td><td>Note which control or step did not come back.</td></tr>
+  <tr><td>A bounce sounds the same as playback</td><td>Note the preset and where it differed.</td></tr>
+</table>
+</section>
+
+<section>
+<h2>14. Limits and status</h2>
+<h3>Limits</h3>
+<ul>
+  <li>Slice and Gate are capped at four quarter notes (one bar of 4/4). The buffer holds 16 seconds.</li>
+  <li>The step pattern restarts at every bar line, so steps beyond one bar's worth at the current Division never play.</li>
+  <li>The pattern is not automatable; use per-step Chance, MIDI notes, or automated Bypass for variation over time.</li>
+  <li>Modulate to Filter needs a filter type chosen on the Glitch tab.</li>
+  <li>There are no factory presets for the Gate and Modulate sidechain modes; set those up from Init.</li>
+  <li>The installer is unsigned and Windows-only; the plug-in is VST3 only.</li>
+</ul>
+<h3>What has and has not been checked</h3>
+<table>
+  <tr><th style="width:50%">Checked by automated tests</th><th>Not yet tried by hand</th></tr>
+  <tr>
+    <td style="font-weight:400;white-space:normal">Repeats land on the grid to the sample; output is identical at any buffer size and from one render to the next; fades are click-free; Mix at 0% and Bypass leave the signal untouched; every factory preset loads, saves, reloads and changes the signal; MIDI slice keys, the tape-stop key and held keys across transport jumps; sidechain Trigger, Gate, Duck, Capture and Key Listen; Pitch Snap tuning.</td>
+    <td>Anything in Sonar or another DAW; how any of it sounds; clicking through the editor (preset Save, Save As and Delete, step editing, tooltips); the waveform strip with real audio; Hold with grains; Modulate to Filter and Crush; Scatter positions by ear.</td>
+  </tr>
+</table>
+<p>If something behaves differently from this tutorial, the tutorial may be the thing that is wrong: it was written from the implementation and its tests, before anyone played the plug-in.</p>
+</section>
+
+</body>
+</html>

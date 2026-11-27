@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ratchet MSI: installs the VST3 bundle into C:\Program Files\Common Files\VST3 for all users.
+
+  Build, from the project root, after building the Ratchet_VST3 target:
+    dotnet tool restore
+    dotnet tool run wix build installer\Ratchet.wxs -arch x64 -d BundleDir=build\main\Ratchet_artefacts\Release\VST3\Ratchet.vst3 -o build\installer\Ratchet.msi
+
+  The package version is read from the plug-in binary's own version resource, which comes
+  from the project version in CMakeLists.txt, so the version is set in one place.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Ratchet"
+           Manufacturer="Matt Skalicky"
+           Version="!(bind.FileVersion.RatchetBinary)"
+           UpgradeCode="4C12987B-74DD-4A88-91A0-C3E593EAE45D"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <!-- Same-version upgrades are allowed so a rebuilt installer replaces the installed copy
+         even when the project version has not been bumped. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Ratchet is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="CommonFiles64Folder">
+      <Directory Id="Vst3Folder" Name="VST3">
+        <Directory Id="BundleFolder" Name="Ratchet.vst3">
+          <Directory Id="ContentsFolder" Name="Contents">
+            <Directory Id="BinaryFolder" Name="x86_64-win" />
+            <Directory Id="ResourcesFolder" Name="Resources" />
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Plugin" Title="Ratchet VST3 plug-in">
+      <Component Directory="BinaryFolder">
+        <File Id="RatchetBinary" Source="$(var.BundleDir)\Contents\x86_64-win\Ratchet.vst3" />
+      </Component>
+      <Component Directory="ResourcesFolder">
+        <File Source="$(var.BundleDir)\Contents\Resources\moduleinfo.json" />
+      </Component>
+    </Feature>
+  </Package>
+</Wix>
