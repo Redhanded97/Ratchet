@@ -1,0 +1,29 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      # ponytail: no preset here, the "vs" preset pins a local VS install path; CMake picks the runner's newest VS
+      - name: Configure
+        run: cmake -S . -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release -- /m /v:m /nologo
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Ratchet.vst3
+          path: build/Ratchet_artefacts/Release/VST3/Ratchet.vst3
