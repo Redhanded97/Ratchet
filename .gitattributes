@@ -1,0 +1,11 @@
+# Store text as LF in the repo; check out with the platform's native line endings
+* text=auto
+
+# Windows-only files keep CRLF on every platform
+*.wxs eol=crlf
+
+# Binaries: never convert or diff
+*.png binary
+*.pdf binary
+*.exe binary
+*.msi binary
